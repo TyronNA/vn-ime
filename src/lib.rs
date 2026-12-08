@@ -129,6 +129,43 @@ const CLUSTERS: &[&str] = &[
 ];
 const FINALS: &[&str] = &["", "c", "ch", "m", "n", "ng", "nh", "p", "t"];
 
+/// A Vietnamese initial and vowel cluster with nothing but consonants after: `ăs` is one
+/// syllable gone wrong only in its tail, `hêadls` (headless) is English.
+fn one_syllable(w: &[L]) -> bool {
+    let s = |r: &[L]| r.iter().map(marked).collect::<String>();
+    split(w).is_some_and(|(fv, ev)| {
+        INITIALS.contains(&s(&w[..fv]).as_str())
+            && CLUSTERS.contains(&s(&w[fv..ev]).as_str())
+            && !w[ev..].iter().any(|l| is_vowel(l.base))
+    })
+}
+
+/// Which finals a vowel cluster takes (bamboo-core's vcMatrix): `ui`, `ưi`, `ao`… take none,
+/// so `uíng` (using) and `ưin` (win) are no syllables. `iê`, `uô`, `ươ`, `uâ`, `oă` need one
+/// once the word is finished (`tiên`, never `tiê`); while typing they are on the way to it.
+fn fits_final(cluster: &str, fin: &str, strict: bool) -> bool {
+    let key: String = cluster.chars().map(unmark).collect();
+    let marked = |c: &str| cluster == c;
+    let open_only = matches!(key.as_str(),
+        "ai" | "ao" | "au" | "ay" | "eo" | "eu" | "ia" | "ieu" | "iu" | "oai" | "oao" | "oay" | "oeo"
+        | "oi" | "uay" | "ui" | "uoi" | "uou" | "uu" | "uya" | "uyu" | "yeu")
+        || marked("ưa")
+        || marked("uơ");
+    if fin.is_empty() {
+        return !strict || !matches!(cluster, "iê" | "yê" | "uyê" | "uô" | "ươ" | "uâ" | "oă");
+    }
+    if open_only {
+        return false;
+    }
+    match fin {
+        // ch/nh follow only front or a-type vowels: `ếch`, `anh`, `uỳnh`, never `ônh`.
+        "ch" | "nh" => matches!(cluster, "a" | "ê" | "i" | "y" | "oa" | "uê" | "uy" | "iê" | "yê" | "uyê"),
+        // c/ng never follow ê, i, y, uê, uy: `ing` is English (`using`, `during`).
+        "c" | "ng" => !matches!(cluster, "ê" | "i" | "y" | "uê" | "uy" | "ua"),
+        _ => !matches!(cluster, "ua"),
+    }
+}
+
 fn unmark(c: char) -> char {
     match c {
         'ă' | 'â' => 'a',
@@ -156,7 +193,11 @@ fn valid(w: &[L], tone: usize, strict: bool) -> bool {
                     && CLUSTERS.iter().any(|c| c.chars().map(unmark).eq(cl.chars().map(unmark))))
         }
         && FINALS.contains(&fin.as_str())
-        // Stop finals take only sắc or nặng: `học`, never `hòc`.
+        // `giêng` is gi + iê + ng: the i of the cluster went into the initial.
+        && fits_final(&{ let c = s(&w[fv..ev]); if s(&w[..fv]) == "gi" && c.starts_with('ê') { format!("i{c}") } else { c } }, &fin, strict)
+        // Stop finals take only sắc or nặng: `học`, never `hòc`. Toneless passes: it is a
+        // word whose tone is still to come or was forgotten (`thâp`); the macOS side restores
+        // the keys when they spell English (`meet`).
         && (!matches!(fin.as_str(), "c" | "ch" | "p" | "t") || matches!(tone, 0 | 1 | 5))
 }
 
@@ -193,8 +234,14 @@ fn transform_with(raw: &str, strict: bool) -> String {
     let mut plain = String::new();
     let mut prev = '\0';
 
+    // An undo that took the tone and nothing marked after it leaves the other marks: `awss` is
+    // ăs. Marking again later (`ressearch`) or a tone left over (`release`) means English keys.
+    let mut marked_since_undo = false;
+    let mut marks = 0usize; // every key that put a mark on
+    let mut stray_undo = false; // an undo key not typed right after its key: `server`
     for ch in raw.chars() {
         let before = undos;
+        let marks_before = marks;
         // Only an undo key typed right after the key it undoes is dropped: `ress` was meant
         // as `res`, but the last r of `server` is a letter, not a fix of the first.
         let repeat = ch.eq_ignore_ascii_case(&prev);
@@ -216,6 +263,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
                 } else {
                     tone = t;
                     changed = true;
+                    marks += 1;
                 }
                 break 'key;
             }
@@ -223,6 +271,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
         if k == 'z' && tone != 0 {
             tone = 0;
             changed = true;
+                    marks += 1;
             break 'key;
         }
         if matches!(k, 'a' | 'e' | 'o') {
@@ -234,6 +283,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
                 } else {
                     w[i].mark = Mark::Circ;
                     changed = true;
+                    marks += 1;
                 }
                 break 'key;
             }
@@ -241,6 +291,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
         if k == 'w' {
             if handle_w(&mut w, ch, &mut undos) {
                 changed = true;
+                    marks += 1;
             }
             break 'key;
         }
@@ -252,10 +303,17 @@ fn transform_with(raw: &str, strict: bool) -> String {
             } else {
                 w[0].mark = Mark::Stroke;
                 changed = true;
+                    marks += 1;
             }
             break 'key;
         }
         w.push(lit(ch));
+        }
+        if undos != before {
+            marked_since_undo = false;
+            stray_undo |= !repeat;
+        } else if marks != marks_before {
+            marked_since_undo = marked_since_undo || undos > 0;
         }
         if undos == before || !repeat {
             plain.push(ch);
@@ -263,7 +321,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
     }
 
     let out = render(&w, tone);
-    if !changed || valid(&w, tone, strict) { out } else { plain }
+    if !changed || valid(&w, tone, strict) || (undos > 0 && !stray_undo && !marked_since_undo && tone == 0 && one_syllable(&w)) { out } else { plain }
 }
 
 fn abbreviation(raw: &str) -> String {
@@ -304,8 +362,21 @@ fn handle_w(w: &mut Vec<L>, ch: char, undos: &mut usize) -> bool {
         w[i + 1].mark = Mark::Horn;
         return true;
     }
-    if let Some(i) = w.iter().rposition(|l| matches!(l.base, 'a' | 'o' | 'u')) {
-        let done = if w[i].base == 'a' { Mark::Breve } else { Mark::Horn };
+    // The last a/o/u takes the mark unless that spells no Vietnamese cluster and an earlier
+    // one does: `chuaw` → chưa (not chuă), `uuw` → ưu; `quaw` keeps quă.
+    let done_for = |l: &L| if l.base == 'a' { Mark::Breve } else { Mark::Horn };
+    let last = w.iter().rposition(|l| matches!(l.base, 'a' | 'o' | 'u'));
+    let pick = last.filter(|&i| w[i].mark != done_for(&w[i])).and_then(|last| {
+        let fits = |i: usize| {
+            let mut t = w.clone();
+            t[i].mark = done_for(&t[i]);
+            valid(&t, 1, true) // the exact cluster; tone 1 so a stop final cannot veto it
+        };
+        if fits(last) { return Some(last) }
+        (0..last).rev().find(|&i| matches!(w[i].base, 'a' | 'o' | 'u') && w[i].mark == Mark::None && fits(i))
+    });
+    if let Some(i) = pick.or(last) {
+        let done = done_for(&w[i]);
         if w[i].mark == done {
             if w[i].from_w {
                 w[i] = lit(ch); // `ww` → w
@@ -452,6 +523,9 @@ mod tests {
             ("release", "release"), ("server", "server"), ("order", "order"),
             ("development", "development"), ("element", "element"),
             ("SDDT", "SĐT"), ("tscdd", "tscđ"), ("KQHDDKD", "KQHĐKD"),
+            ("using", "using"), ("during", "during"), ("win", "win"), ("basic", "basic"), ("lochj", "lochj"),
+            ("awss", "ăs"), ("awws", "aws"), ("uxx", "ux"), ("lasst", "last"),
+            ("chuaw", "chưa"), ("suawr", "sửa"), ("uuw", "ưu"), ("cuuws", "cứu"), ("quawng", "quăng"), ("thuaw", "thưa"),
         ];
         for (raw, want) in cases {
             assert_eq!(t(raw), want, "raw={raw}");

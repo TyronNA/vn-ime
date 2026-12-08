@@ -89,6 +89,9 @@ class VnImeController: IMKInputController {
     // swallowed by screencapture), so the session-wide last keyDown is checked too.
     private func flagsChanged(_ event: NSEvent, _ client: IMKTextInput) {
         let mods = event.modifierFlags.intersection([.command, .shift, .control, .option])
+        // Chrome takes ⌘L/⌘T as menu shortcuts before handle() sees the key, so the word is
+        // finished when the modifier goes down; otherwise the next word joins it.
+        if !mods.isDisjoint(with: [.command, .control, .option]) { commit(client) }
         if mods == [.command, .shift] {
             if toggleArmedAt == nil {
                 toggleArmedAt = event.timestamp
@@ -149,7 +152,14 @@ class VnImeController: IMKInputController {
                 start = guessStart(client)
             }
         }
-        let range = p == old.count ? noRange : NSRange(location: start + p, length: old.count - p)
+        // Chrome's omnibox selects its inline suggestion right after the word. A typed key
+        // replaces that selection; a rewrite by range would keep it as real text (`mêet.goo…`).
+        var extra = 0
+        if p < old.count {
+            let sel = client.selectedRange()
+            if sel.location == start + old.count && sel.length != NSNotFound { extra = sel.length }
+        }
+        let range = p == old.count ? noRange : NSRange(location: start + p, length: old.count - p + extra)
         client.insertText(tail, replacementRange: range)
         shown = s
     }

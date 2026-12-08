@@ -1,0 +1,9 @@
+[package]
+name = "vn_ime_engine"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+
+[lib]
+crate-type = ["rlib", "staticlib"]

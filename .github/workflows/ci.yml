@@ -1,0 +1,14 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+      # Build cả app để bắt lỗi Swift / C ABI; runner không có cert nên build.sh ký ad-hoc.
+      - run: VNIME_SIGN=- ./build.sh

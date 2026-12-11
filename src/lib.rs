@@ -239,6 +239,7 @@ fn transform_with(raw: &str, strict: bool) -> String {
     let mut marked_since_undo = false;
     let mut marks = 0usize; // every key that put a mark on
     let mut stray_undo = false; // an undo key not typed right after its key: `server`
+    let mut late_d = false; // đ from a `d` typed later: alone it is English (`did`, `dad`)
     for ch in raw.chars() {
         let before = undos;
         let marks_before = marks;
@@ -307,6 +308,21 @@ fn transform_with(raw: &str, strict: bool) -> String {
             }
             break 'key;
         }
+        // `d` gõ muộn (`dodosi` = đối, `dongd` = đong, như gõ tự do của Unikey): âm đầu phải đúng
+        // một chữ d, không thì `dd` giữa từ tiếng Anh cũng ăn vào.
+        if k == 'd' && w.len() > 1 && w[0].base == 'd' && is_vowel(w[1].base) {
+            if w[0].mark == Mark::Stroke {
+                w[0].mark = Mark::None;
+                w.push(lit(ch));
+                undos += 1;
+            } else {
+                w[0].mark = Mark::Stroke;
+                changed = true;
+                marks += 1;
+                late_d = true;
+            }
+            break 'key;
+        }
         w.push(lit(ch));
         }
         if undos != before {
@@ -320,8 +336,27 @@ fn transform_with(raw: &str, strict: bool) -> String {
         }
     }
 
+    normalize_uo(&mut w);
+    // `d` muộn là dấu duy nhất thì đó là tiếng Anh (`did`, `dad`): trả phím gốc.
+    if late_d && w[0].mark == Mark::Stroke && marks == 1 { return plain }
     let out = render(&w, tone);
     if !changed || valid(&w, tone, strict) || (undos > 0 && !stray_undo && !marked_since_undo && tone == 0 && one_syllable(&w)) { out } else { plain }
+}
+
+/// `ưo` có gì theo sau là `ươ` (`dduwocj` = được, `nguwoif` = người); `ươ` đứng cuối từ là `uơ`
+/// (`thuowr` = thuở, `huow` = huơ) vì `ươ` luôn cần âm cuối.
+fn normalize_uo(w: &mut [L]) {
+    for i in 0..w.len().saturating_sub(2) {
+        if w[i].base == 'u' && w[i].mark == Mark::Horn && w[i + 1].base == 'o' && w[i + 1].mark == Mark::None {
+            w[i + 1].mark = Mark::Horn;
+        }
+    }
+    if let Some((fv, ev)) = split(w) {
+        if ev == w.len() && ev - fv == 2 && w[fv].base == 'u' && w[fv + 1].base == 'o'
+            && w[fv].mark == Mark::Horn && w[fv + 1].mark == Mark::Horn && !w[fv].from_w {
+            w[fv].mark = Mark::None;
+        }
+    }
 }
 
 fn abbreviation(raw: &str) -> String {
@@ -506,6 +541,8 @@ mod tests {
             ("ddi", "đi"), ("ddaay", "đây"), ("max", "mã"), ("mays", "máy"),
             ("toans", "toán"), ("hocj", "học"), ("thoais", "thoái"), ("nguyeenx", "nguyễn"),
             ("xinh", "xinh"), ("xooong", "xoong"), ("xoong", "xông"), ("asz", "a"), ("raast", "rất"),
+("dodosi", "đối"), ("duowngdf", "đường"), ("dongfd", "đòng"), ("doisd", "đói"),
+            ("dduwocj", "được"), ("nguwoif", "người"), ("thuowr", "thuở"), ("huow", "huơ"), ("dodois", "đối"), ("daday", "đây"), ("didf", "đì"), ("duwd", "đư"),
             ("ddeemf", "đềm"), ("ddc", "đc"), ("ddt", "đt"), ("dc", "dc"), ("thuongw", "thương"), ("nhuwngx", "những"),
         ];
         for (raw, want) in cases {
@@ -523,6 +560,7 @@ mod tests {
             ("release", "release"), ("server", "server"), ("order", "order"),
             ("development", "development"), ("element", "element"),
             ("SDDT", "SĐT"), ("tscdd", "tscđ"), ("KQHDDKD", "KQHĐKD"),
+            ("did", "did"), ("dad", "dad"), ("dead", "dead"), ("doodle", "doodle"), ("dodge", "dodge"), ("decide", "decide"),
             ("using", "using"), ("during", "during"), ("win", "win"), ("basic", "basic"), ("lochj", "lochj"),
             ("awss", "ăs"), ("awws", "aws"), ("uxx", "ux"), ("lasst", "last"),
             ("chuaw", "chưa"), ("suawr", "sửa"), ("uuw", "ưu"), ("cuuws", "cứu"), ("quawng", "quăng"), ("thuaw", "thưa"),

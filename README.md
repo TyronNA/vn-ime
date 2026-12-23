@@ -72,6 +72,9 @@ Dấu gõ ở đâu trong từ cũng được (`nguoiwf` = `nguwowif` = người
 - Bỗng dưng gõ không ra dấu, chữ thành **A** xám dù chưa đổi bàn phím: có app đang bật Secure Input (hay gặp:
   Chrome khi ô mật khẩu còn focus lúc chuyển cửa sổ), macOS ép ABC toàn máy. Chuột phải → **Ai đang khoá bộ gõ?**
   chỉ ra app đó; vào app click ra khỏi ô mật khẩu hoặc ⌘Q nó.
+- Gõ trên **TikTok** bị nát chữ (`tieengs` → `tieng ếngê`): chuột phải → **Gõ đúng trên TikTok…** rồi cho phép VnIme
+  hỏi trình duyệt (Chrome; Edge, Brave, Vivaldi chưa thử) địa chỉ tab đang mở. Ô của TikTok không nhận kiểu ghi thẳng,
+  nên ở đó VnIme gõ bằng marked text (có gạch chân).
 - Chế độ Việt / Anh dùng chung cho mọi app và mọi cửa sổ.
 - Từ không phải tiếng Việt thì trả lại đúng phím đã gõ. Khi bỏ dấu bằng cách gõ lặp mà nuốt mất chữ đôi thật
   (`session`, `error`), VnIme hỏi từ điển tiếng Anh của macOS để giữ lại.
@@ -87,6 +90,7 @@ Dấu gõ ở đâu trong từ cũng được (`nguoiwf` = `nguwowif` = người
 |---|---|
 | `src/lib.rs` | Engine Telex (Rust, không dependency) + C ABI `ime_*` + test |
 | `macos/Controller.swift` | `IMKInputController`: nhận phím, ghi thẳng vào văn bản hoặc marked text, ⌘⇧ |
+| `macos/Browser.swift` | Hỏi trình duyệt địa chỉ tab đang mở (nhận ra TikTok) |
 | `macos/Mode.swift` | Chữ V / E / A trên menu bar và menu chuột phải |
 | `examples/typing.rs` | In ra màn hình sau từng phím; nguồn của GIF phía trên |
 | `docs/cards/` | Vẽ các card (`build.js`, cần Chrome) và GIF (`typing_gif.py`, cần Pillow) |
@@ -102,7 +106,9 @@ cuối, và trạng thái không bao giờ lệch so với màn hình.
 ## Riêng tư
 
 Bộ gõ thấy mọi phím bạn gõ. VnIme không có code mạng, không ghi file, không log. Nó chỉ giữ các phím của
-**từ đang gõ**, gõ xong từ là xoá. Code đủ ngắn (~1.000 dòng) để bạn tự đọc hết.
+**từ đang gõ**, gõ xong từ là xoá. Quyền Automation với trình duyệt là tuỳ
+chọn: khi bật, lúc vào ô và đầu mỗi từ VnIme hỏi địa chỉ tab đang mở để nhận ra TikTok, so xong là bỏ. Code đủ ngắn
+(~1.000 dòng) để bạn tự đọc hết.
 
 ## Đóng góp
 

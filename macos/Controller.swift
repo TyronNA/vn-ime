@@ -75,6 +75,8 @@ class VnImeController: IMKInputController {
                 let bid = client.bundleIdentifier() ?? ""
                 direct = !Self.markedOnly.contains(bid) && (Self.misses[bid] ?? 0) < 2
                     && client.selectedRange().location != NSNotFound
+                    && Self.onTikTok[bid] != true
+                Self.refreshTikTok(bid)
             }
             show(take(ime_key(engine, sc.value)) ?? "", client)
             return true
@@ -82,6 +84,29 @@ class VnImeController: IMKInputController {
         // Space, punctuation, enter, arrows: commit, then let the app get the key.
         commit(client)
         return false
+    }
+
+    // TikTok's Draft.js boxes insert a rewrite at their old caret instead of over its range
+    // (`tieengs` → `tieng ếngê`); marked text is right there. Nothing in the text client tells
+    // such a box apart, so the browser is asked for its tab's address. Never from handle():
+    // the browser waits for the key's answer then and cannot reply. So a word uses the last
+    // answer, refreshed when a box gets focus and at every word for the next one.
+    private static var onTikTok: [String: Bool] = [:]
+    private static let asking = DispatchQueue(label: "VnIme.browser")
+
+    private static func refreshTikTok(_ bid: String) {
+        guard Browser.ids.contains(bid) else { return }
+        asking.async {
+            // No answer (busy browser) keeps the last one.
+            guard Browser.permission(bid) == noErr, let host = Browser.tabHost(bid) else { return }
+            let yes = host == "tiktok.com" || host.hasSuffix(".tiktok.com")
+            DispatchQueue.main.async { onTikTok[bid] = yes }
+        }
+    }
+
+    override func activateServer(_ sender: Any!) {
+        super.activateServer(sender)
+        if let bid = (sender as? IMKTextInput)?.bundleIdentifier() { Self.refreshTikTok(bid) }
     }
 
     // ⌘⇧ pressed and released on their own toggles Vietnamese; holding ⌘ and tapping ⇧
@@ -127,7 +152,13 @@ class VnImeController: IMKInputController {
 
     private func show(_ s: String, _ client: IMKTextInput) {
         if direct { replace(with: s, client); return }
-        client.setMarkedText(s,
+        // A bare string gets Chrome's selected look (blue box over the word); one that states a
+        // single underline gets just that thin line. Terminals draw their own.
+        let terminal = Self.markedOnly.contains(client.bundleIdentifier() ?? "")
+        let text: Any = terminal ? s : NSAttributedString(string: s, attributes: [
+            .underlineStyle: NSUnderlineStyle.single.rawValue, .markedClauseSegment: 0,
+        ])
+        client.setMarkedText(text,
                              selectionRange: NSRange(location: s.utf16.count, length: 0),
                              replacementRange: noRange)
     }

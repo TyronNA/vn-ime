@@ -9,7 +9,7 @@ cargo build --release -q
 APP=build/VnIme.app
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS"
 cp macos/Info.plist "$APP/Contents/"
-swiftc -O -target "$(uname -m)-apple-macos$MACOSX_DEPLOYMENT_TARGET" -import-objc-header macos/vn_ime.h macos/main.swift macos/Controller.swift macos/Mode.swift \
+swiftc -O -target "$(uname -m)-apple-macos$MACOSX_DEPLOYMENT_TARGET" -import-objc-header macos/vn_ime.h macos/main.swift macos/Controller.swift macos/Mode.swift macos/Browser.swift \
   target/release/libvn_ime_engine.a -framework Cocoa -framework InputMethodKit \
   -o "$APP/Contents/MacOS/VnIme"
 # A real identity keeps the Accessibility grant across rebuilds; macOS ties an ad-hoc

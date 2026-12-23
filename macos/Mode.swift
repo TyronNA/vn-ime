@@ -57,6 +57,9 @@ final class Mode: NSObject {
             menu.addItem(withTitle: "Dùng VnIme", action: #selector(useVnIme), keyEquivalent: "").target = self
         }
         menu.addItem(withTitle: "Ai đang khoá bộ gõ?", action: #selector(whoLocks), keyEquivalent: "").target = self
+        if Self.runningBrowsers().contains(where: { Browser.permission($0) != noErr }) {
+            menu.addItem(withTitle: "Gõ đúng trên TikTok…", action: #selector(askBrowser), keyEquivalent: "").target = self
+        }
         menu.addItem(withTitle: "Khởi động lại VnIme", action: #selector(restart), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Thoát VnIme (về ABC)", action: #selector(quit), keyEquivalent: "").target = self
         // Attach just for this click so a left click keeps toggling instead of opening it.
@@ -102,6 +105,21 @@ final class Mode: NSObject {
         guard let r = s.range(of: "\"kCGSSessionSecureInputPID\"=") else { return nil }
         let pid = pid_t(String(s[r.upperBound...].prefix { $0.isNumber })) ?? 0
         return pid > 0 ? pid : nil
+    }
+
+    private static func runningBrowsers() -> [String] {
+        NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier).filter(Browser.ids.contains)
+    }
+
+    /// Optional, so only asked from here: see VnImeController.refreshTikTok. macOS prompts once;
+    /// after a refusal only System Settings can change it.
+    @objc private func askBrowser() {
+        let ids = Self.runningBrowsers()
+        DispatchQueue.global().async {
+            let refused = ids.contains { Browser.permission($0, ask: true) == OSStatus(errAEEventNotPermitted) }
+            guard refused, let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") else { return }
+            DispatchQueue.main.async { NSWorkspace.shared.open(url) }
+        }
     }
 
     @objc private func useVnIme() {

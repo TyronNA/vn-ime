@@ -454,6 +454,10 @@ impl Engine {
     pub fn is_empty(&self) -> bool {
         self.raw.is_empty()
     }
+    /// The keys typed for the current word, untransformed.
+    pub fn raw(&self) -> &str {
+        &self.raw
+    }
 }
 
 // ---- C ABI for the macOS wrapper. Every returned string is freed with ime_str_free. ----

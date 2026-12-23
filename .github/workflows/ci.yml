@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, windows-port]
   pull_request:
 jobs:
   test:
@@ -12,3 +12,22 @@ jobs:
       - run: cargo test
       # Build cả app để bắt lỗi Swift / C ABI; runner không có cert nên build.sh ký ad-hoc.
       - run: VNIME_SIGN=- ./build.sh
+  windows:
+    # Máy ảo có màn hình thật: tests/e2e.rs mở VnIme.exe, gõ phím vào ô soạn thảo và trang web trong Edge.
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --bins
+      - run: cargo test --test e2e -- --nocapture
+      - run: cargo build --release
+        env:
+          RUSTFLAGS: --remap-path-prefix=C:\Users\runneradmin=~
+      - run: Compress-Archive target\release\VnIme.exe VnIme-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VnIme-windows-x64
+          path: windows/VnIme-windows-x64.zip

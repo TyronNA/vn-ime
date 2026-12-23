@@ -5,6 +5,7 @@
 [![CI](https://github.com/TyronNA/vn-ime/actions/workflows/ci.yml/badge.svg)](https://github.com/TyronNA/vn-ime/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/TyronNA/vn-ime?include_prereleases)](https://github.com/TyronNA/vn-ime/releases)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-111111?logo=apple)
+![Windows](https://img.shields.io/badge/Windows-x64%20th%E1%BB%AD%20nghi%E1%BB%87m-0078D4)
 ![Rust](https://img.shields.io/badge/Rust-2024-dea584?logo=rust)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -51,6 +52,16 @@ git clone https://github.com/TyronNA/vn-ime && cd vn-ime
 Rồi vào **System Settings → Keyboard → Input Sources → Edit… → +**, chọn **Vietnamese → VnIme Telex**.
 Chưa thấy trong danh sách thì đăng xuất rồi đăng nhập lại.
 
+### Windows 10/11 (thử nghiệm)
+
+Một file `VnIme.exe`, không cài đặt, không cần quyền admin. **Mới chỉ thử trên máy ảo CI, chưa có ai dùng trên máy thật.**
+Tự build: `cd windows && cargo build --release` → `target\release\VnIme.exe`.
+
+- Chữ **V** / **E** ở khay hệ thống: click trái để đổi, click phải mở menu (mở cùng Windows, thoát). **Ctrl+Shift** nhấn rồi thả cũng đổi.
+- Tắt bộ gõ tiếng Việt khác (UniKey, EVKey, bàn phím Vietnamese của Windows), không thì mỗi phím bị xử lý hai lần.
+- File chưa ký nên SmartScreen sẽ cảnh báo. Cửa sổ chạy bằng quyền admin không gõ được, trừ khi VnIme cũng chạy admin.
+- Ô mật khẩu của Windows được bỏ qua, nhưng ô mật khẩu trong trình duyệt thì không nhận ra: chuyển sang **E** trước khi gõ.
+
 ## Bảng Telex
 
 | Gõ | Ra | | Gõ | Ra |
@@ -92,6 +103,7 @@ Dấu gõ ở đâu trong từ cũng được (`nguoiwf` = `nguwowif` = người
 | `macos/Controller.swift` | `IMKInputController`: nhận phím, ghi thẳng vào văn bản hoặc marked text, ⌘⇧ |
 | `macos/Browser.swift` | Hỏi trình duyệt địa chỉ tab đang mở (nhận ra TikTok) |
 | `macos/Mode.swift` | Chữ V / E / A trên menu bar và menu chuột phải |
+| `windows/` | Bản Windows (crate riêng): hook bàn phím + khay hệ thống, `typist.rs` quyết định phím nào sửa chữ |
 | `examples/typing.rs` | In ra màn hình sau từng phím; nguồn của GIF phía trên |
 | `docs/cards/` | Vẽ các card (`build.js`, cần Chrome) và GIF (`typing_gif.py`, cần Pillow) |
 

@@ -14,6 +14,7 @@ Cảm ơn bạn ghé qua. Bug report, ca gõ sai và PR nhỏ gọn đều rất
 ```bash
 cargo test                      # engine: các ca Telex trong src/lib.rs
 ./build.sh                      # build/VnIme.app (cần Xcode Command Line Tools)
+(cd windows && cargo test)      # phần xử lý phím của bản Windows, chạy được trên Mac
 ./build.sh install              # chép vào ~/Library/Input Methods và tắt bản cũ đang chạy
 cargo run --example typing -- "Tieengs Vieetj"   # xem màn hình sau từng phím
 ```

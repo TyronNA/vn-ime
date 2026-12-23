@@ -36,6 +36,8 @@ ghi rõ app, phiên bản macOS, và đã thử những gì.
 - **Phím xoá của app luôn chạy** (Chromium chạy cả sau khi đã thay chữ), nên khi xoá lùi VnIme ghi thêm một
   chữ dư cho nó xoá.
 - **Chromium trả vị trí con trỏ từ cache, chậm một hai phím.** `locate()` đọc lại văn bản trước khi tin.
+- **Đừng hỏi trình duyệt (Apple Event) trong `handle()`.** Nó đang chờ bộ gõ xử lý phím nên không trả lời, mỗi từ
+  khựng tới hết giờ. `refreshTikTok()` hỏi ở nền, từ sau mới dùng kết quả.
 - **Phím tắt có ⌘ / ⌃ / ⌥ chốt từ trước**, kể cả khi modifier vừa nhấn xuống (Chrome bắt ⌘L / ⌘T trước bộ gõ).
 - Comment giải thích *vì sao* — đọc chúng (và `git log -p`) trước khi "dọn" code trông lạ.
 

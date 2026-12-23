@@ -45,7 +45,7 @@ xattr -dr com.apple.quarantine ~/Library/Input\ Methods/VnIme.app   # bản buil
 
 ```bash
 git clone https://github.com/TyronNA/vn-ime && cd vn-ime
-./build.sh install          # build/VnIme.app → ~/Library/Input Methods
+./build.sh install          # build/VnIme.app → ~/Library/Input Methods + LaunchAgent chọn lại VnIme lúc đăng nhập
 ```
 
 Rồi vào **System Settings → Keyboard → Input Sources → Edit… → +**, chọn **Vietnamese → VnIme Telex**.
@@ -97,8 +97,8 @@ Dấu gõ ở đâu trong từ cũng được (`nguoiwf` = `nguwowif` = người
 
 **Vì sao không dùng marked text như các bộ gõ khác?** Từ macOS 26, hệ thống thay kiểu hiển thị marked text
 của bộ gõ bằng gạch chân màu nhấn của riêng nó. VnIme ghi thẳng chữ vào văn bản và dùng
-`insertText(_:replacementRange:)` để viết lại phần vừa đổi. App nào không nhận vị trí thay thế (lệch hai lần)
-thì tự quay về marked text. Terminal luôn dùng marked text.
+`insertText(_:replacementRange:)` để viết lại phần vừa đổi. App nào không nhận vị trí thay thế (lệch hai lần liền)
+thì tự quay về marked text. Terminal luôn dùng marked text; TikTok cũng vậy khi đã bật **Gõ đúng trên TikTok…**.
 
 Engine không sửa chữ tại chỗ: sau mỗi phím nó tính lại cả từ từ các phím gốc. Nhờ vậy xoá lùi chỉ là bỏ phím
 cuối, và trạng thái không bao giờ lệch so với màn hình.

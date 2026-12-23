@@ -142,12 +142,15 @@ class VnImeController: IMKInputController {
         if p == new.count && p < old.count && p > 0 { p -= 1 }
         let tail = String(utf16CodeUnits: Array(new[p...]), count: new.count - p)
         if p < old.count && start == NSNotFound {
+            let bid = client.bundleIdentifier() ?? ""
             if let found = locate(client) {
                 start = found
+                // Only consecutive misses count: Chromium's cache misses now and then, and a
+                // running total sent every app to marked text after a day of uptime.
+                Self.misses[bid] = 0
             } else {
-                // Unverified: the app may ignore replacement ranges. Two misses and it keeps
-                // marked text (underlined, but never garbled) until VnIme restarts.
-                let bid = client.bundleIdentifier() ?? ""
+                // Unverified: the app may ignore replacement ranges. Two misses in a row and it
+                // keeps marked text (underlined, but never garbled) until VnIme restarts.
                 Self.misses[bid, default: 0] += 1
                 start = guessStart(client)
             }
@@ -187,7 +190,7 @@ class VnImeController: IMKInputController {
         return caret == NSNotFound ? 0 : max(0, caret - shown.utf16.count)
     }
 
-    // Per app: rewrites whose position never read back right (see locate).
+    // Per app: consecutive rewrites whose position never read back right (see locate).
     private static var misses: [String: Int] = [:]
 
     private func drop() {

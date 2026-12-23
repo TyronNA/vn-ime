@@ -56,12 +56,52 @@ final class Mode: NSObject {
         } else {
             menu.addItem(withTitle: "Dùng VnIme", action: #selector(useVnIme), keyEquivalent: "").target = self
         }
+        menu.addItem(withTitle: "Ai đang khoá bộ gõ?", action: #selector(whoLocks), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Khởi động lại VnIme", action: #selector(restart), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Thoát VnIme (về ABC)", action: #selector(quit), keyEquivalent: "").target = self
         // Attach just for this click so a left click keeps toggling instead of opening it.
         item.menu = menu
         item.button?.performClick(nil)
         item.menu = nil
+    }
+
+    /// An app holding Secure Input (Chrome with a password field focused when its window lost
+    /// focus) makes macOS force ABC everywhere, so VnIme looks dead. Only that app can release
+    /// it; this just names it. ioreg takes ~0.3 s, hence off the main thread.
+    @objc private func whoLocks() {
+        DispatchQueue.global().async {
+            let text: String
+            if let pid = Mode.secureInputHolder() {
+                let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? "pid \(pid)"
+                text = "\(name) (pid \(pid)) đang khoá bộ gõ.\nVào \(name), click ra khỏi ô mật khẩu hoặc đóng tab đăng nhập; không được thì ⌘Q \(name)."
+            } else {
+                text = "Không app nào khoá bộ gõ (Secure Input đang tắt)."
+            }
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                let a = NSAlert()
+                a.messageText = "Ai đang khoá bộ gõ?"
+                a.informativeText = text
+                a.runModal()
+            }
+        }
+    }
+
+    /// The PID is not in any public header; ioreg shows it on the session (checked 2026-12-11:
+    /// it named Chrome while Chrome held it).
+    static func secureInputHolder() -> pid_t? {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/sbin/ioreg")
+        p.arguments = ["-l", "-w", "0"]
+        let out = Pipe()
+        p.standardOutput = out
+        guard (try? p.run()) != nil else { return nil }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        let s = String(decoding: data, as: UTF8.self)
+        guard let r = s.range(of: "\"kCGSSessionSecureInputPID\"=") else { return nil }
+        let pid = pid_t(String(s[r.upperBound...].prefix { $0.isNumber })) ?? 0
+        return pid > 0 ? pid : nil
     }
 
     @objc private func useVnIme() {

@@ -68,7 +68,10 @@ Dấu gõ ở đâu trong từ cũng được (`nguoiwf` = `nguwowif` = người
 
 - **⌘⇧** nhấn rồi thả (không kèm phím nào khác) để đổi Việt ↔ Anh, có tiếng *Tink* / *Pop*. Giữ ⌘ và gõ ⇧ nhiều lần thì đổi mỗi lần gõ.
 - Menu bar: **V** đỏ = Việt, **E** = Anh, **A** xám = đang dùng bàn phím khác. Click trái để đổi, click phải mở menu
-  (về ABC, khởi động lại, thoát).
+  (về ABC, khởi động lại, thoát, **Ai đang khoá bộ gõ?**).
+- Bỗng dưng gõ không ra dấu, chữ thành **A** xám dù chưa đổi bàn phím: có app đang bật Secure Input (hay gặp:
+  Chrome khi ô mật khẩu còn focus lúc chuyển cửa sổ), macOS ép ABC toàn máy. Chuột phải → **Ai đang khoá bộ gõ?**
+  chỉ ra app đó; vào app click ra khỏi ô mật khẩu hoặc ⌘Q nó.
 - Chế độ Việt / Anh dùng chung cho mọi app và mọi cửa sổ.
 - Từ không phải tiếng Việt thì trả lại đúng phím đã gõ. Khi bỏ dấu bằng cách gõ lặp mà nuốt mất chữ đôi thật
   (`session`, `error`), VnIme hỏi từ điển tiếng Anh của macOS để giữ lại.

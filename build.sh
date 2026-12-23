@@ -9,8 +9,9 @@ cargo build --release -q
 APP=build/VnIme.app
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS"
 cp macos/Info.plist "$APP/Contents/"
+# -S: no debug map, it carries the builder's home path into the release binary.
 swiftc -O -target "$(uname -m)-apple-macos$MACOSX_DEPLOYMENT_TARGET" -import-objc-header macos/vn_ime.h macos/main.swift macos/Controller.swift macos/Mode.swift macos/Browser.swift \
-  target/release/libvn_ime_engine.a -framework Cocoa -framework InputMethodKit \
+  target/release/libvn_ime_engine.a -framework Cocoa -framework InputMethodKit -Xlinker -S \
   -o "$APP/Contents/MacOS/VnIme"
 # A real identity keeps the Accessibility grant across rebuilds; macOS ties an ad-hoc
 # signature's grant to the build's hash, so every rebuild would lose it.
